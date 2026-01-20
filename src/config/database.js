@@ -1,13 +1,34 @@
 const mongoose = require('mongoose');
 
+// Build Mongo URI that supports username/password + authSource when needed
+const buildMongoUri = () => {
+  // If full URI is provided, use it directly
+  if (process.env.MONGODB_URI) return process.env.MONGODB_URI;
+
+  // Fallback: compose from individual vars
+  const user = process.env.MONGO_USERNAME || process.env.MONGO_USER;
+  const pass = process.env.MONGO_PASSWORD || process.env.MONGO_PASS;
+  const host = process.env.MONGO_HOST || 'localhost:27017';
+  const db = process.env.MONGO_DB || 'pika';
+  const authSource = process.env.MONGO_AUTH_SOURCE || 'admin';
+
+  if (!user || !pass) {
+    console.warn('⚠️ Missing MONGO_USERNAME/MONGO_PASSWORD; attempting connection without auth.');
+    return `mongodb://${host}/${db}`;
+  }
+
+  return `mongodb://${encodeURIComponent(user)}:${encodeURIComponent(pass)}@${host}/${db}?authSource=${authSource}`;
+};
+
 const connectDB = async () => {
   try {
-    const conn = await mongoose.connect(process.env.MONGODB_URI, {
-      // Mongoose 6+ không cần các options deprecated nữa
+    const mongoUri = buildMongoUri();
+    const conn = await mongoose.connect(mongoUri, {
+      authSource: process.env.MONGO_AUTH_SOURCE || 'admin',
     });
 
     console.log(`✅ MongoDB Connected: ${conn.connection.host}`);
-    
+
     // Handle connection events
     mongoose.connection.on('error', (err) => {
       console.error(`❌ MongoDB connection error: ${err}`);
