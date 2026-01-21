@@ -96,6 +96,7 @@ exports.createProduct = asyncHandler(async (req, res) => {
     description,
     category,
     price,
+    discountedPrice,
     depositAmount,
     subscriptionMonths,
     images,
@@ -120,6 +121,7 @@ exports.createProduct = asyncHandler(async (req, res) => {
     description,
     category,
     price,
+    discountedPrice,
     depositAmount,
     subscriptionMonths,
     images,
@@ -153,6 +155,7 @@ exports.updateProduct = asyncHandler(async (req, res) => {
     description,
     category,
     price,
+    discountedPrice,
     depositAmount,
     subscriptionMonths,
     images,
@@ -178,6 +181,7 @@ exports.updateProduct = asyncHandler(async (req, res) => {
   if (description !== undefined) product.description = description;
   if (category) product.category = category;
   if (price !== undefined) product.price = price;
+  if (discountedPrice !== undefined) product.discountedPrice = discountedPrice;
   if (depositAmount !== undefined) product.depositAmount = depositAmount;
   if (subscriptionMonths !== undefined) product.subscriptionMonths = subscriptionMonths;
   if (images) product.images = images;

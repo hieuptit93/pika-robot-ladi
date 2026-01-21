@@ -25,6 +25,11 @@ const productSchema = new mongoose.Schema({
     required: [true, 'Giá sản phẩm là bắt buộc'],
     min: 0,
   },
+  discountedPrice: {
+    type: Number,
+    default: 0,
+    min: 0,
+  },
   depositAmount: {
     type: Number,
     default: 0,

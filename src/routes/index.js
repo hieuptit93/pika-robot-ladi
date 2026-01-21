@@ -7,6 +7,7 @@ const shipmentRoutes = require('./shipmentRoutes');
 const customerRoutes = require('./customerRoutes');
 const productRoutes = require('./productRoutes');
 const userRoutes = require('./userRoutes');
+const formOrderConfigRoutes = require('./formOrderConfigRoutes');
 
 // Mount routes
 router.use('/auth', authRoutes);
@@ -15,6 +16,7 @@ router.use('/shipments', shipmentRoutes);
 router.use('/customers', customerRoutes);
 router.use('/products', productRoutes);
 router.use('/users', userRoutes);
+router.use('/form-order-config', formOrderConfigRoutes);
 
 // Health check
 router.get('/health', (req, res) => {

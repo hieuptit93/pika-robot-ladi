@@ -3,6 +3,7 @@ const Order = require('./Order');
 const Product = require('./Product');
 const Shipment = require('./Shipment');
 const User = require('./User');
+const FormOrderConfig = require('./FormOrderConfig');
 
 module.exports = {
   Customer,
@@ -10,4 +11,5 @@ module.exports = {
   Product,
   Shipment,
   User,
+  FormOrderConfig,
 };
