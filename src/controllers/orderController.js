@@ -51,10 +51,9 @@ exports.getOrders = asyncHandler(async (req, res) => {
   // Sort
   const sort = { [sortBy]: sortOrder === 'desc' ? -1 : 1 };
 
-  // Execute query
+  // Execute query - không populate customer vì đã có customerInfo (denormalized)
   const [orders, total] = await Promise.all([
     Order.find(query)
-      .populate('customer', 'fullName email phone')
       .populate('assignedTo', 'fullName email')
       .sort(sort)
       .skip(skip)
@@ -81,7 +80,6 @@ exports.getOrders = asyncHandler(async (req, res) => {
 // @access  Private
 exports.getOrder = asyncHandler(async (req, res) => {
   const order = await Order.findById(req.params.id)
-    .populate('customer')
     .populate('assignedTo', 'fullName email')
     .populate('items.product');
 
@@ -103,7 +101,6 @@ exports.getOrder = asyncHandler(async (req, res) => {
 // @access  Private
 exports.getOrderByCode = asyncHandler(async (req, res) => {
   const order = await Order.findOne({ orderCode: req.params.orderCode })
-    .populate('customer')
     .populate('assignedTo', 'fullName email');
 
   if (!order) {
@@ -127,12 +124,10 @@ exports.createOrder = asyncHandler(async (req, res) => {
     customerInfo,
     items,
     shippingAddress,
-    billingAddress,
     paymentMethod,
     customerNotes,
     utm,
     childLevel,
-    source,
   } = req.body;
 
   // Validate required fields
@@ -162,13 +157,13 @@ exports.createOrder = asyncHandler(async (req, res) => {
     });
   }
 
-  // Add address to customer if new
+  // Add address to customer if new (chỉ lưu fullAddress)
   if (shippingAddress && shippingAddress.fullAddress) {
     const addressExists = customer.addresses.some(
       addr => addr.fullAddress === shippingAddress.fullAddress
     );
     if (!addressExists) {
-      customer.addresses.push(shippingAddress);
+      customer.addresses.push({ fullAddress: shippingAddress.fullAddress });
       await customer.save();
     }
   }
@@ -182,7 +177,7 @@ exports.createOrder = asyncHandler(async (req, res) => {
     subtotal: item.price * item.quantity,
   }));
 
-  // Create order
+  // Create order - chỉ lưu shippingAddress với fullAddress
   const order = await Order.create({
     orderCode,
     customer: customer._id,
@@ -192,13 +187,11 @@ exports.createOrder = asyncHandler(async (req, res) => {
       phone: customerInfo.phone,
     },
     items: processedItems,
-    shippingAddress,
-    billingAddress: billingAddress || shippingAddress,
+    shippingAddress: shippingAddress ? { fullAddress: shippingAddress.fullAddress || '' } : undefined,
     paymentMethod: paymentMethod || 'BANK',
-    customerNotes,
-    utm,
-    childLevel,
-    source: source || 'landing_page',
+    customerNotes: customerNotes || '',
+    utm: utm || {},
+    childLevel: childLevel || '',
     orderDate: new Date(),
   });
 
@@ -229,8 +222,6 @@ exports.updateOrder = asyncHandler(async (req, res) => {
     shippingStatus,
     shippingAddress,
     assignedTo,
-    internalNotes,
-    tags,
     discountAmount,
     shippingFee,
   } = req.body;
@@ -258,17 +249,8 @@ exports.updateOrder = asyncHandler(async (req, res) => {
     const user = await User.findById(assignedTo);
     if (user) order.assignedToEmail = user.email;
   }
-  if (internalNotes !== undefined) order.internalNotes = internalNotes;
-  if (tags) order.tags = tags;
   if (discountAmount !== undefined) order.discountAmount = discountAmount;
   if (shippingFee !== undefined) order.shippingFee = shippingFee;
-
-  // Update status timestamps
-  const now = new Date();
-  if (status === 'confirmed' && !order.confirmedAt) order.confirmedAt = now;
-  if (status === 'shipped' && !order.shippedAt) order.shippedAt = now;
-  if (status === 'delivered' && !order.deliveredAt) order.deliveredAt = now;
-  if (status === 'cancelled' && !order.cancelledAt) order.cancelledAt = now;
 
   await order.save();
 
@@ -289,7 +271,7 @@ exports.updateOrder = asyncHandler(async (req, res) => {
 // @route   PATCH /api/orders/:id/status
 // @access  Private
 exports.updateOrderStatus = asyncHandler(async (req, res) => {
-  const { status, note } = req.body;
+  const { status } = req.body;
 
   const order = await Order.findById(req.params.id);
 
@@ -300,7 +282,7 @@ exports.updateOrderStatus = asyncHandler(async (req, res) => {
     });
   }
 
-  await order.updateStatus(status, note);
+  await order.updateStatus(status);
 
   res.json({
     success: true,

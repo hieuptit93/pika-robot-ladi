@@ -6,7 +6,7 @@ const { asyncHandler } = require('../middleware/errorHandler');
 // @access  Public
 exports.getActiveConfig = asyncHandler(async (req, res) => {
   const config = await FormOrderConfig.findOne({ isActive: true })
-    .populate('productId', 'name sku price discountedPrice subscriptionMonths images isActive');
+    .populate('productId', 'productName sku price discountedPrice images isActive');
 
   if (!config) {
     return res.status(404).json({
@@ -26,7 +26,7 @@ exports.getActiveConfig = asyncHandler(async (req, res) => {
 // @access  Private
 exports.getAllConfigs = asyncHandler(async (req, res) => {
   const configs = await FormOrderConfig.find()
-    .populate('productId', 'name sku price discountedPrice')
+    .populate('productId', 'productName sku price discountedPrice')
     .sort({ isActive: -1, updatedAt: -1 });
 
   res.json({
@@ -40,7 +40,7 @@ exports.getAllConfigs = asyncHandler(async (req, res) => {
 // @access  Private
 exports.getConfigById = asyncHandler(async (req, res) => {
   const config = await FormOrderConfig.findById(req.params.id)
-    .populate('productId', 'name sku price discountedPrice subscriptionMonths images');
+    .populate('productId', 'productName sku price discountedPrice images');
 
   if (!config) {
     return res.status(404).json({

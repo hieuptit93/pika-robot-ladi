@@ -18,6 +18,6 @@ router.delete('/:id', authorize('admin'), productController.deleteProduct);
 
 // Special operations
 router.patch('/:id/toggle', authorize('admin', 'manager'), productController.toggleProduct);
-router.patch('/:id/stock', productController.updateStock);
+router.patch('/:id/slots', authorize('admin', 'manager'), productController.updateSlots);
 
 module.exports = router;

@@ -8,7 +8,6 @@ exports.getProducts = asyncHandler(async (req, res) => {
   const {
     page = 1,
     limit = 20,
-    category,
     isActive,
     search,
     sortBy = 'createdAt',
@@ -18,12 +17,11 @@ exports.getProducts = asyncHandler(async (req, res) => {
   // Build query
   const query = {};
 
-  if (category) query.category = category;
   if (isActive !== undefined) query.isActive = isActive === 'true';
 
   if (search) {
     query.$or = [
-      { name: { $regex: search, $options: 'i' } },
+      { productName: { $regex: search, $options: 'i' } },
       { sku: { $regex: search, $options: 'i' } },
     ];
   }
@@ -59,7 +57,8 @@ exports.getProducts = asyncHandler(async (req, res) => {
 // @access  Public
 exports.getActiveProducts = asyncHandler(async (req, res) => {
   const products = await Product.find({ isActive: true })
-    .sort({ category: 1, name: 1 });
+    .sort({ productName: 1 })
+    .select('productName price discountedPrice description remainingSlots totalSlots buttonText images status isActive tag');
 
   res.json({
     success: true,
@@ -91,17 +90,17 @@ exports.getProduct = asyncHandler(async (req, res) => {
 // @access  Private
 exports.createProduct = asyncHandler(async (req, res) => {
   const {
-    name,
+    productName,
     sku,
     description,
-    category,
     price,
     discountedPrice,
-    depositAmount,
-    subscriptionMonths,
     images,
-    stock,
-    metadata,
+    remainingSlots,
+    totalSlots,
+    status,
+    tag,
+    buttonText,
   } = req.body;
 
   // Check if SKU already exists
@@ -116,17 +115,17 @@ exports.createProduct = asyncHandler(async (req, res) => {
   }
 
   const product = await Product.create({
-    name,
+    productName,
     sku,
     description,
-    category,
     price,
     discountedPrice,
-    depositAmount,
-    subscriptionMonths,
     images,
-    stock,
-    metadata,
+    remainingSlots,
+    totalSlots,
+    status,
+    tag,
+    buttonText,
   });
 
   res.status(201).json({
@@ -150,18 +149,18 @@ exports.updateProduct = asyncHandler(async (req, res) => {
   }
 
   const {
-    name,
+    productName,
     sku,
     description,
-    category,
     price,
     discountedPrice,
-    depositAmount,
-    subscriptionMonths,
     images,
     isActive,
-    stock,
-    metadata,
+    remainingSlots,
+    totalSlots,
+    status,
+    tag,
+    buttonText,
   } = req.body;
 
   // Check if new SKU conflicts
@@ -176,18 +175,18 @@ exports.updateProduct = asyncHandler(async (req, res) => {
   }
 
   // Update fields
-  if (name) product.name = name;
+  if (productName !== undefined) product.productName = productName;
   if (sku) product.sku = sku;
   if (description !== undefined) product.description = description;
-  if (category) product.category = category;
   if (price !== undefined) product.price = price;
   if (discountedPrice !== undefined) product.discountedPrice = discountedPrice;
-  if (depositAmount !== undefined) product.depositAmount = depositAmount;
-  if (subscriptionMonths !== undefined) product.subscriptionMonths = subscriptionMonths;
   if (images) product.images = images;
   if (isActive !== undefined) product.isActive = isActive;
-  if (stock !== undefined) product.stock = stock;
-  if (metadata) product.metadata = { ...product.metadata, ...metadata };
+  if (remainingSlots !== undefined) product.remainingSlots = remainingSlots;
+  if (totalSlots !== undefined) product.totalSlots = totalSlots;
+  if (status) product.status = status;
+  if (tag !== undefined) product.tag = tag;
+  if (buttonText !== undefined) product.buttonText = buttonText;
 
   await product.save();
 
@@ -242,11 +241,11 @@ exports.toggleProduct = asyncHandler(async (req, res) => {
   });
 });
 
-// @desc    Update stock
-// @route   PATCH /api/products/:id/stock
+// @desc    Update slots
+// @route   PATCH /api/products/:id/slots
 // @access  Private
-exports.updateStock = asyncHandler(async (req, res) => {
-  const { quantity, operation } = req.body; // operation: 'add' or 'subtract'
+exports.updateSlots = asyncHandler(async (req, res) => {
+  const { remainingSlots, totalSlots } = req.body;
 
   const product = await Product.findById(req.params.id);
 
@@ -257,25 +256,31 @@ exports.updateStock = asyncHandler(async (req, res) => {
     });
   }
 
-  if (operation === 'add') {
-    product.stock += quantity;
-  } else if (operation === 'subtract') {
-    if (product.stock < quantity) {
+  if (remainingSlots !== undefined) {
+    if (remainingSlots < 0) {
       return res.status(400).json({
         success: false,
-        message: 'Số lượng tồn kho không đủ',
+        message: 'Số slots còn lại không thể âm',
       });
     }
-    product.stock -= quantity;
-  } else {
-    product.stock = quantity; // Set absolute value
+    product.remainingSlots = remainingSlots;
+  }
+
+  if (totalSlots !== undefined) {
+    if (totalSlots < 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'Tổng slots không thể âm',
+      });
+    }
+    product.totalSlots = totalSlots;
   }
 
   await product.save();
 
   res.json({
     success: true,
-    message: 'Cập nhật tồn kho thành công',
+    message: 'Cập nhật slots thành công',
     data: product,
   });
 });

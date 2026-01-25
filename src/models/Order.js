@@ -28,16 +28,12 @@ const orderItemSchema = new mongoose.Schema({
   },
 }, { _id: false });
 
-// Shipping address sub-schema
+// Shipping address sub-schema - đơn giản hóa, chỉ lưu fullAddress
 const shippingAddressSchema = new mongoose.Schema({
-  fullName: String,
-  phone: String,
-  province: String,
-  district: String,
-  ward: String,
-  address: String,
-  fullAddress: String,
-  notes: String,
+  fullAddress: {
+    type: String,
+    default: '',
+  },
 }, { _id: false });
 
 // UTM tracking sub-schema
@@ -117,7 +113,6 @@ const orderSchema = new mongoose.Schema({
     default: 'pending',
   },
   shippingAddress: shippingAddressSchema,
-  billingAddress: shippingAddressSchema,
   // Tracking
   utm: utmSchema,
   // Assignment
@@ -134,32 +129,15 @@ const orderSchema = new mongoose.Schema({
     type: String,
     default: '',
   },
-  // Notes
+  // Notes - chỉ lưu customerNotes
   customerNotes: {
     type: String,
     default: '',
   },
-  internalNotes: {
-    type: String,
-    default: '',
-  },
-  // Timeline
+  // Thời gian đặt hàng
   orderDate: {
     type: Date,
     default: Date.now,
-  },
-  confirmedAt: Date,
-  shippedAt: Date,
-  deliveredAt: Date,
-  cancelledAt: Date,
-  // Tags for filtering
-  tags: [{
-    type: String,
-  }],
-  // Source tracking
-  source: {
-    type: String,
-    default: 'landing_page',
   },
 }, {
   timestamps: true,
@@ -215,31 +193,15 @@ orderSchema.statics.generateOrderCode = async function() {
   return `PK${dateStr}${sequence.toString().padStart(4, '0')}`;
 };
 
-// Instance method to update status
-orderSchema.methods.updateStatus = async function(newStatus, note = '') {
-  const now = new Date();
-  const previousStatus = this.status;
+// Instance method to update status - đơn giản hóa
+orderSchema.methods.updateStatus = async function(newStatus) {
   this.status = newStatus;
-
-  switch (newStatus) {
-    case 'confirmed':
-      this.confirmedAt = now;
-      break;
-    case 'shipped':
-      this.shippedAt = now;
-      this.shippingStatus = 'shipping';
-      break;
-    case 'delivered':
-      this.deliveredAt = now;
-      this.shippingStatus = 'delivered';
-      break;
-    case 'cancelled':
-      this.cancelledAt = now;
-      break;
-  }
-
-  if (note) {
-    this.internalNotes += `\n[${now.toISOString()}] ${previousStatus} -> ${newStatus}: ${note}`;
+  
+  // Tự động cập nhật shippingStatus khi cần
+  if (newStatus === 'shipped') {
+    this.shippingStatus = 'shipping';
+  } else if (newStatus === 'delivered') {
+    this.shippingStatus = 'delivered';
   }
 
   await this.save();

@@ -1,7 +1,7 @@
 const mongoose = require('mongoose');
 
 const productSchema = new mongoose.Schema({
-  name: {
+  productName: {
     type: String,
     required: [true, 'Tên sản phẩm là bắt buộc'],
     trim: true,
@@ -15,11 +15,6 @@ const productSchema = new mongoose.Schema({
     type: String,
     default: '',
   },
-  category: {
-    type: String,
-    enum: ['robot', 'subscription', 'accessory', 'bundle'],
-    default: 'robot',
-  },
   price: {
     type: Number,
     required: [true, 'Giá sản phẩm là bắt buộc'],
@@ -30,15 +25,6 @@ const productSchema = new mongoose.Schema({
     default: 0,
     min: 0,
   },
-  depositAmount: {
-    type: Number,
-    default: 0,
-    min: 0,
-  },
-  subscriptionMonths: {
-    type: Number,
-    default: 0,
-  },
   images: [{
     type: String,
   }],
@@ -46,26 +32,41 @@ const productSchema = new mongoose.Schema({
     type: Boolean,
     default: true,
   },
-  stock: {
+  remainingSlots: {
     type: Number,
     default: 0,
+    min: 0,
   },
-  metadata: {
-    type: mongoose.Schema.Types.Mixed,
-    default: {},
+  totalSlots: {
+    type: Number,
+    default: 0,
+    min: 0,
+  },
+  status: {
+    type: String,
+    enum: ['in-stock', 'pre-order', 'out-of-stock'],
+    default: 'in-stock',
+  },
+  tag: {
+    type: String,
+    trim: true,
+  },
+  buttonText: {
+    type: String,
+    trim: true,
   },
 }, {
   timestamps: true,
 });
 
 // Index (sku already indexed via unique: true)
-productSchema.index({ name: 'text' });
-productSchema.index({ category: 1 });
+productSchema.index({ productName: 'text' });
+productSchema.index({ status: 1 });
 
 // Generate SKU if not provided
 productSchema.pre('save', function() {
   if (!this.sku) {
-    const prefix = this.category.toUpperCase().slice(0, 3);
+    const prefix = 'PRD';
     const timestamp = Date.now().toString(36).toUpperCase();
     this.sku = `${prefix}-${timestamp}`;
   }

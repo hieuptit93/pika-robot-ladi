@@ -18,11 +18,6 @@
  *           type: integer
  *           default: 20
  *       - in: query
- *         name: category
- *         schema:
- *           type: string
- *           enum: [robot, subscription, accessory, bundle]
- *       - in: query
  *         name: isActive
  *         schema:
  *           type: boolean
@@ -30,7 +25,7 @@
  *         name: search
  *         schema:
  *           type: string
- *         description: Tìm theo tên hoặc SKU
+ *         description: Tìm theo tên sản phẩm hoặc SKU
  *     responses:
  *       200:
  *         description: Thành công
@@ -125,24 +120,33 @@
  *           schema:
  *             type: object
  *             properties:
- *               name:
+ *               productName:
  *                 type: string
  *               sku:
  *                 type: string
  *               description:
  *                 type: string
- *               category:
- *                 type: string
  *               price:
  *                 type: number
- *               depositAmount:
+ *               discountedPrice:
  *                 type: number
- *               subscriptionMonths:
- *                 type: integer
+ *               images:
+ *                 type: array
+ *                 items:
+ *                   type: string
  *               isActive:
  *                 type: boolean
- *               stock:
+ *               remainingSlots:
  *                 type: integer
+ *               totalSlots:
+ *                 type: integer
+ *               status:
+ *                 type: string
+ *                 enum: [in-stock, pre-order, out-of-stock]
+ *               tag:
+ *                 type: string
+ *               buttonText:
+ *                 type: string
  *     responses:
  *       200:
  *         description: Cập nhật thành công
@@ -190,9 +194,9 @@
  *                   example: "Đã kích hoạt sản phẩm"
  *
  * @swagger
- * /api/products/{id}/stock:
+ * /api/products/{id}/slots:
  *   patch:
- *     summary: Cập nhật tồn kho
+ *     summary: Cập nhật slots
  *     tags: [Products]
  *     security:
  *       - bearerAuth: []
@@ -207,19 +211,16 @@
  *         application/json:
  *           schema:
  *             type: object
- *             required:
- *               - quantity
  *             properties:
- *               quantity:
+ *               remainingSlots:
  *                 type: integer
- *                 example: 10
- *               operation:
- *                 type: string
- *                 enum: [add, subtract]
- *                 description: "Nếu không có, sẽ set giá trị tuyệt đối"
+ *                 example: 8
+ *               totalSlots:
+ *                 type: integer
+ *                 example: 20
  *     responses:
  *       200:
  *         description: Cập nhật thành công
  *       400:
- *         description: Số lượng tồn kho không đủ
+ *         description: Số slots không hợp lệ
  */
