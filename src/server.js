@@ -17,6 +17,7 @@ require('./docs/orders.docs');
 require('./docs/shipments.docs');
 require('./docs/customers.docs');
 require('./docs/products.docs');
+require('./docs/sepay.docs');
 
 // Initialize express app
 const app = express();

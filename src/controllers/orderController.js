@@ -1,5 +1,6 @@
 const { Order, Customer, Product } = require('../models');
 const { asyncHandler } = require('../middleware/errorHandler');
+const sepayController = require('./sepayController');
 
 // @desc    Get all orders with filters and pagination
 // @route   GET /api/orders
@@ -198,15 +199,24 @@ exports.createOrder = asyncHandler(async (req, res) => {
   // Update customer stats
   await customer.updateStats();
 
+  // Tạo response data
+  const responseData = {
+    orderCode: order.orderCode,
+    orderId: order._id,
+    totalAmount: order.totalAmount,
+    finalAmount: order.finalAmount,
+  };
+
+  // Nếu phương thức thanh toán là BANK, thêm thông tin QR SePay
+  if (order.paymentMethod === 'BANK') {
+    const paymentData = sepayController.generatePaymentData(order.orderCode, order.finalAmount);
+    responseData.paymentData = paymentData;
+  }
+
   res.status(201).json({
     success: true,
     message: 'Đặt hàng thành công',
-    data: {
-      orderCode: order.orderCode,
-      orderId: order._id,
-      totalAmount: order.totalAmount,
-      finalAmount: order.finalAmount,
-    },
+    data: responseData,
   });
 });
 
