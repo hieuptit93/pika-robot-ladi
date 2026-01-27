@@ -129,6 +129,7 @@ exports.createOrder = asyncHandler(async (req, res) => {
     customerNotes,
     utm,
     childLevel,
+    voucherCode, // Nhận thêm voucherCode
   } = req.body;
 
   // Validate required fields
@@ -178,8 +179,8 @@ exports.createOrder = asyncHandler(async (req, res) => {
     subtotal: item.price * item.quantity,
   }));
 
-  // Create order - chỉ lưu shippingAddress với fullAddress
-  const order = await Order.create({
+  // Tạo order object khởi tạo
+  const orderData = {
     orderCode,
     customer: customer._id,
     customerInfo: {
@@ -194,7 +195,61 @@ exports.createOrder = asyncHandler(async (req, res) => {
     utm: utm || {},
     childLevel: childLevel || '',
     orderDate: new Date(),
-  });
+  };
+
+  // Tính tạm tính để check voucher
+  const tempTotalAmount = processedItems.reduce(
+    (acc, item) => acc + (item.price * item.quantity),
+    0
+  );
+  
+  // Xử lý Voucher nếu có
+  let appliedVoucher = null;
+  if (voucherCode) {
+    const Voucher = require('../models/Voucher'); // Lazy load Model
+    const voucher = await Voucher.findOne({ 
+      code: voucherCode.toUpperCase(), 
+      isActive: true 
+    });
+
+    if (voucher) {
+      const validation = voucher.isValid(tempTotalAmount);
+      if (validation.valid) {
+        // ATOMIC UPDATE: Chỉ cập nhật nếu voucher vẫn còn hiệu lực và chưa hết lượt
+        // Điều này ngăn chặn Race Condition (nhiều người cùng dùng mã cuối cùng)
+        const updatedVoucher = await Voucher.findOneAndUpdate(
+          { 
+            _id: voucher._id,
+            isActive: true,
+            $or: [
+              { usageLimit: null }, // Không giới hạn
+              { $expr: { $lt: ["$usedCount", "$usageLimit"] } } // Hoặc chưa hết lượt
+            ]
+          },
+          { $inc: { usedCount: 1 } },
+          { new: true }
+        );
+
+        if (updatedVoucher) {
+          // Chỉ khi update thành công (tức là không bị race condition), mới tính discount
+          const discountVal = voucher.calculateDiscount(tempTotalAmount);
+          
+          orderData.discountAmount = discountVal;
+          orderData.voucherCode = voucher.code;
+          
+          appliedVoucher = updatedVoucher;
+        } else {
+           // Nếu update thất bại (do hết lượt ngay tích tắc đó)
+           // Ta có thể chọn throw error hoặc tiếp tục tạo đơn mà không có discount.
+           // Tốt nhất là không discount để tránh lỗ.
+           console.warn(`Voucher ${voucherCode} race condition check failed.`);
+        }
+      }
+    }
+  }
+
+  // Create order - Mongoose hook pre('save') sẽ tự tính lại finalAmount dựa trên items và discountAmount
+  const order = await Order.create(orderData);
 
   // Update customer stats
   await customer.updateStats();
@@ -205,6 +260,8 @@ exports.createOrder = asyncHandler(async (req, res) => {
     orderId: order._id,
     totalAmount: order.totalAmount,
     finalAmount: order.finalAmount,
+    discountAmount: order.discountAmount,
+    voucherCode: order.voucherCode,
   };
 
   // Nếu phương thức thanh toán là BANK, thêm thông tin QR SePay

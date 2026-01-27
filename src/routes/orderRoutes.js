@@ -3,8 +3,10 @@ const router = express.Router();
 const orderController = require('../controllers/orderController');
 const { authenticate, authorize, optionalAuth } = require('../middleware/auth');
 
-// Public route for creating orders from landing page
-router.post('/', optionalAuth, orderController.createOrder);
+const { createOrderLimiter } = require('../middleware/rateLimiter');
+
+// Public route for creating orders from landing page - Áp dụng Rate Limit
+router.post('/', createOrderLimiter, optionalAuth, orderController.createOrder);
 
 // Protected routes
 router.use(authenticate);

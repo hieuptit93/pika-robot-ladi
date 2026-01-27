@@ -19,6 +19,7 @@ router.use('/products', productRoutes);
 router.use('/users', userRoutes);
 router.use('/form-order-config', formOrderConfigRoutes);
 router.use('/sepay', sepayRoutes);
+router.use('/vouchers', require('./voucherRoutes'));
 
 // Health check
 router.get('/health', (req, res) => {

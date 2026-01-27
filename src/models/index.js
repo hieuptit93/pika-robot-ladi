@@ -12,4 +12,5 @@ module.exports = {
   Shipment,
   User,
   FormOrderConfig,
+  Voucher: require('./Voucher'),
 };
