@@ -254,6 +254,10 @@ exports.createOrder = asyncHandler(async (req, res) => {
   // Update customer stats
   await customer.updateStats();
 
+  // BACKUP: Lưu vào Google Sheet (Fire and forget, không await)
+  const { appendOrderToSheet } = require('../services/googleSheetService');
+  appendOrderToSheet(order).catch(err => console.error('Google Sheet Backup Error:', err));
+
   // Tạo response data
   const responseData = {
     orderCode: order.orderCode,
